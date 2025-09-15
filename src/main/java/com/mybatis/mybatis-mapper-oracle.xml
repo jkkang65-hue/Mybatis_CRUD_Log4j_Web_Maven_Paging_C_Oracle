@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+	
+<mapper namespace="Person">
+
+	<resultMap id="result" type="Person">
+		<result property="id" column="id" />
+		<result property="name" column="name" />
+		<result property="sex" column="sex" />
+		<result property="age" column="age" />		
+	</resultMap>
+
+	<!-- 1. 첫번째 방법 -->
+<!-- 	<select id="selectPagingAll" parameterType="hashmap" resultMap="result">
+		SELECT
+			*
+		FROM
+		(
+			SELECT rownum AS rn, COUNT(*) OVER() AS totalCnt, A.*
+			FROM
+				(
+					SELECT
+						*
+					FROM
+						persons
+					ORDER BY id
+				) A
+		)
+		<if test="start != null and end != null">
+		WHERE rn BETWEEN #{start} AND #{end}				
+		</if>
+	</select> -->
+
+	<!-- 2. 두번째 방법 -->
+	<select id="selectPagingAll" parameterType="hashmap" resultMap="result">
+		SELECT
+			*
+		FROM
+		(
+			SELECT A.*, row_number() over(ORDER BY id) as num
+			FROM persons A
+		)
+		<if test="start != null and end != null">
+		WHERE num BETWEEN #{start} AND #{end}				
+		</if>
+	</select>
+		
+
+		
+<!-- 	<select id="selectAll" parameterType="hashmap" resultMap="result"> -->
+<!-- 		SELECT * FROM persons ORDER BY -->
+<!-- 		<if test="column != null and column.equals('id')">id</if> -->
+<!-- 		<if test="column != null and column.equals('name')">name</if> -->
+<!-- 		<if test="column != null and column.equals('age')">age</if>		 -->
+<!-- 		<if test="sort != null and sort.equals('DESC')">DESC</if> -->
+<!-- 		<if test="offset != null and recordsPerPage != null"> -->
+<!-- 		LIMIT #{offset}, #{recordsPerPage} -->
+<!-- 		</if> -->
+<!-- 	</select>	 -->
+	
+	<select id="selectById" parameterType="int" resultMap="result">
+		SELECT * FROM persons WHERE id = #{id}
+	</select>
+	
+	<select id="selectCount" resultType="int">
+		SELECT COUNT(*) FROM persons
+	</select>
+
+	<!-- MySQL에서 Oracle로 SQL Developer를 통해서 Migration 하면서          -->
+	<!-- MySQL's auto_increment가 Oracle에서 sequence, trigger가 자동 생성됨 -->
+	<!-- 아래 id 값은 Oracle's sequence 또는 trigger를 통해서 자동 생성됨    -->
+	<!-- sequence 또는 trigger를 설정해 놔야 함.                             -->
+	<!-- Oracle에서는 아래 INSERT 문장 마지막에 ; 하면 에러남. MySQL은 에러 안남 -->
+	<insert id="insert" parameterType="Person">
+        INSERT INTO persons (id, name, sex, age) VALUES (persons_id_seq.NEXTVAL, #{name}, #{sex}, #{age})
+    </insert>
+    
+	<update id="update" parameterType="Person">
+		UPDATE persons SET name = #{name}, sex = #{sex}, age = #{age} WHERE id = #{id}
+	</update>
+	
+	<delete id="delete" parameterType="int">
+        DELETE from persons WHERE id = #{id}
+    </delete>
+    
+</mapper>
